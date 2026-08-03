@@ -26,10 +26,10 @@
     "check": "node --check src/shared/core.js && node --check src/renderer/app.js && node --check src/main/main.cjs && node --check src/preload/preload.cjs && npm test",
     "icons": "node scripts/generate-icons.cjs",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder",
-    "dist:linux": "electron-builder --linux AppImage deb",
-    "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg zip"
+    "dist": "electron-builder --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never"
   },
   "devDependencies": {
     "electron": "43.2.0",

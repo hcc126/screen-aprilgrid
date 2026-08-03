@@ -114,7 +114,8 @@ npm run dist:mac     # .dmg 和 .zip
 
 产物位于 `dist/`。正式的 Windows、macOS 和 Linux 安装包应在各自操作系统上构建，仓库中
 的 `.github/workflows/screen-aprilgrid-build.yml` 已配置三平台 GitHub Actions。手动触发
-工作流或推送 `v*` 标签即可构建未签名产物。
+工作流或推送 `v*` 标签即可构建未签名产物。打包命令只生成文件，工作流再将它们上传为
+GitHub Actions Artifact，因此不需要 GitHub 发布令牌。
 
 公开分发前还应配置 Windows 代码签名，以及 macOS Developer ID 签名和 notarization
 公证。未签名安装包可以测试，但系统可能显示安全警告。

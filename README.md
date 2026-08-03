@@ -116,7 +116,8 @@ npm run dist:mac     # .dmg and .zip
 Artifacts are written to `dist/`. The repository workflow
 `.github/workflows/screen-aprilgrid-build.yml` builds unsigned packages on
 Windows, macOS, and Linux when run manually or when a `v*` tag
-is pushed.
+is pushed. Packaging commands build files only; the workflow uploads them as
+GitHub Actions artifacts, so they do not require a GitHub publishing token.
 
 Public distribution should add Windows code signing and macOS Developer ID
 signing and notarization. Unsigned packages are suitable for testing but may
