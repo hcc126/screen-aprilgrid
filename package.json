@@ -22,6 +22,7 @@
     "test": "node --test tests/*.test.cjs",
     "test:static": "node tests/static-page.smoke.cjs",
     "test:electron": "node tests/electron.smoke.cjs",
+    "test:electron:desktop": "node tests/electron.smoke.cjs --desktop",
     "check": "node --check src/shared/core.js && node --check src/renderer/app.js && node --check src/main/main.cjs && node --check src/preload/preload.cjs && npm test",
     "icons": "node scripts/generate-icons.cjs",
     "pack": "electron-builder --dir",

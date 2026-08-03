@@ -89,14 +89,17 @@ screen_aprilgrid/
 npm run check
 npm run test:static
 npm run test:electron
+npm run test:electron:desktop
 ```
 
 The first command runs syntax checks and unit tests. The static-page smoke test
 loads `src/renderer/index.html` without a preload bridge and verifies the browser
-fallback. The Electron smoke test launches the real desktop application and
-verifies the preload bridge, target rendering, fullscreen entry, and fullscreen
-exit. Both smoke tests require a graphical session; run them under `xvfb-run` on
-a headless Linux CI host.
+fallback. `npm run test:electron` launches the Electron application and verifies
+the preload bridge, target rendering, IPC, and fullscreen state; it is safe to
+run under `xvfb-run` on a headless Linux CI host. The desktop variant additionally
+checks native fullscreen geometry and `Escape` handling, so run it in a real
+Linux, Windows, or macOS desktop session before a release or after changing
+fullscreen and display behavior.
 
 Regenerate the deterministic application icons with `npm run icons`.
 

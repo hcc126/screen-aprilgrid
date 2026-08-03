@@ -4,6 +4,18 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { _electron: electron } = require("playwright-core");
 
+const verifyDesktopWindowBehavior = process.argv.includes("--desktop");
+
+async function isApplicationWindowFullscreen(electronApp) {
+  return electronApp.evaluate(({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows();
+    if (!window) {
+      throw new Error("The application window is not available");
+    }
+    return window.isFullScreen();
+  });
+}
+
 async function main() {
   const projectRoot = path.join(__dirname, "..");
   const launchEnvironment = { ...process.env };
@@ -57,6 +69,13 @@ async function main() {
     await window.locator("#fullscreen").click();
     await window.locator("body.target-only").waitFor();
     assert.equal(await window.locator("#fullscreen").getAttribute("aria-pressed"), "true");
+    assert.equal(await isApplicationWindowFullscreen(electronApp), true);
+
+    // Native geometry and keyboard handling require a real desktop window manager.
+    if (!verifyDesktopWindowBehavior) {
+      return;
+    }
+
     await window.waitForFunction(() => (
       window.innerWidth === window.screen.width
       && window.innerHeight === window.screen.height
@@ -76,6 +95,7 @@ async function main() {
 
     await window.keyboard.press("Escape");
     await window.locator("body:not(.target-only)").waitFor();
+    assert.equal(await isApplicationWindowFullscreen(electronApp), false);
     await window.getByText("最近全屏", { exact: true }).waitFor();
     assert.match(
       await window.locator("#metric-tag").textContent(),

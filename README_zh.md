@@ -86,12 +86,15 @@ screen_aprilgrid/
 npm run check
 npm run test:static
 npm run test:electron
+npm run test:electron:desktop
 ```
 
 `npm run check` 执行语法检查和核心单元测试。`npm run test:static` 会在没有 preload 桥接的
-沙箱窗口中加载 `src/renderer/index.html`，检查浏览器回退。`npm run test:electron` 会实际
-启动桌面应用，检查桥接、AprilGrid 渲染、全屏和退出全屏。两个冒烟测试都需要可用的桌面
-图形会话；Linux 无界面 CI 中可以放在 `xvfb-run` 下执行。
+沙箱窗口中加载 `src/renderer/index.html`，检查浏览器回退。`npm run test:electron` 会启动
+Electron，检查桥接、AprilGrid 渲染、IPC 和全屏状态，可以在 Linux 无界面 CI 中放在
+`xvfb-run` 下执行。`npm run test:electron:desktop` 还会检查原生全屏尺寸和 `Escape` 退出，
+因此需要在真实的 Linux、Windows 或 macOS 桌面会话中运行；发布前，以及修改全屏或显示器
+行为后，都应执行一次。
 
 应用图标由 AprilTag 数据确定性生成。如需重新生成：
 
