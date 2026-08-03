@@ -1,0 +1,93 @@
+{
+  "name": "screen-aprilgrid",
+  "version": "1.0.0",
+  "description": "A pixel-aligned screen AprilGrid calibration target",
+  "homepage": "https://github.com/hcc126/screen-aprilgrid",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hcc126/screen-aprilgrid.git"
+  },
+  "author": {
+    "name": "eureka",
+    "email": "hcc126@qq.com"
+  },
+  "desktopName": "screen-aprilgrid.desktop",
+  "private": true,
+  "main": "src/main/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "test:static": "node tests/static-page.smoke.cjs",
+    "test:electron": "node tests/electron.smoke.cjs",
+    "check": "node --check src/shared/core.js && node --check src/renderer/app.js && node --check src/main/main.cjs && node --check src/preload/preload.cjs && npm test",
+    "icons": "node scripts/generate-icons.cjs",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "devDependencies": {
+    "electron": "43.2.0",
+    "electron-builder": "26.15.3",
+    "playwright-core": "1.62.1"
+  },
+  "build": {
+    "appId": "io.github.hcc126.screen-aprilgrid",
+    "productName": "Screen AprilGrid",
+    "asar": true,
+    "electronLanguages": [
+      "en-US",
+      "zh-CN"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/main/**/*",
+      "src/preload/**/*",
+      "src/renderer/**/*",
+      "src/shared/**/*",
+      "assets/icon.*",
+      "package.json"
+    ],
+    "artifactName": "AprilGrid-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "assets/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "category": "Utility",
+      "icon": "assets/icons",
+      "syncDesktopName": true,
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

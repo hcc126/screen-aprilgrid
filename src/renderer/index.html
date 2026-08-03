@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+  >
+  <title>Screen AprilGrid</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="../shared/core.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <h1>Screen AprilGrid</h1>
+      <p class="subtitle">AprilTag 36h11 / 6 x 6 / spacing 0.30</p>
+
+      <section class="section" aria-labelledby="screen-settings">
+        <h2 class="section-title" id="screen-settings">屏幕参数</h2>
+        <div class="field">
+          <label for="screen-width-mm">有效显示宽度 (mm)</label>
+          <input id="screen-width-mm" type="number" min="1" step="0.1" placeholder="待填写">
+        </div>
+        <div class="field">
+          <label for="native-width-px">当前水平像素</label>
+          <input id="native-width-px" type="number" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="measured-tag-mm">实测标签边长 (mm)</label>
+          <input id="measured-tag-mm" type="number" min="1" step="0.01" placeholder="优先使用">
+        </div>
+        <div class="toggle-row">
+          <label for="auto-fit">自动适配可用区域</label>
+          <input id="auto-fit" type="checkbox" checked>
+        </div>
+        <div class="field">
+          <label for="tag-pixels">标签边长 (设备像素)</label>
+          <input id="tag-pixels" type="number" min="40" step="40" disabled>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="target-output">
+        <h2 class="section-title" id="target-output">标定输出</h2>
+        <dl class="metrics">
+          <dt>尺寸对应</dt>
+          <dd id="metric-output-mode">-</dd>
+          <dt>设备像素比</dt>
+          <dd id="metric-dpr">-</dd>
+          <dt>标签边长</dt>
+          <dd id="metric-tag">-</dd>
+          <dt>网格尺寸</dt>
+          <dd id="metric-grid">-</dd>
+          <dt>YAML 尺寸来源</dt>
+          <dd id="metric-source" class="source-warning">未设置</dd>
+        </dl>
+      </section>
+
+      <div class="actions">
+        <button id="download-yaml" type="button" disabled>保存 YAML</button>
+        <button id="fullscreen" class="primary" type="button" aria-pressed="false">全屏显示</button>
+      </div>
+    </aside>
+
+    <section class="workspace" id="workspace" aria-label="AprilGrid calibration target">
+      <svg id="target" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="6 by 6 AprilGrid target"></svg>
+      <div class="pixel-status" id="pixel-status"></div>
+    </section>
+  </main>
+</body>
+</html>

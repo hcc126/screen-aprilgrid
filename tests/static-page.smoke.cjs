@@ -1,0 +1,45 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { _electron: electron } = require("playwright-core");
+
+async function main() {
+  const projectRoot = path.join(__dirname, "..");
+  const launchEnvironment = {
+    ...process.env,
+    APRILGRID_STATIC_PAGE_PATH: path.join(projectRoot, "src", "renderer", "index.html"),
+    ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
+  };
+  delete launchEnvironment.ELECTRON_RUN_AS_NODE;
+
+  const electronApp = await electron.launch({
+    args: [path.join(__dirname, "fixtures", "static-page-main.cjs")],
+    env: launchEnvironment
+  });
+
+  try {
+    const window = await electronApp.firstWindow();
+    await window.waitForLoadState("domcontentloaded");
+
+    assert.equal(await window.title(), "Screen AprilGrid");
+    assert.equal(
+      await window.evaluate(() => typeof window.aprilGridDesktop),
+      "undefined"
+    );
+    await window.locator("#target g").waitFor();
+    assert.ok(await window.locator("#target rect").count() > 100);
+    assert.ok(Number(await window.locator("#native-width-px").inputValue()) > 0);
+
+    await window.locator("#screen-width-mm").fill("600");
+    await window.getByText("屏幕参数估算", { exact: true }).waitFor();
+    assert.equal(await window.locator("#download-yaml").isDisabled(), false);
+  } finally {
+    await electronApp.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

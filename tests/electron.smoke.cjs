@@ -1,0 +1,92 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { _electron: electron } = require("playwright-core");
+
+async function main() {
+  const projectRoot = path.join(__dirname, "..");
+  const launchEnvironment = { ...process.env };
+  delete launchEnvironment.ELECTRON_RUN_AS_NODE;
+  launchEnvironment.ELECTRON_DISABLE_SECURITY_WARNINGS = "true";
+
+  const executablePath = process.env.APRILGRID_EXECUTABLE_PATH;
+  const launchOptions = {
+    args: executablePath ? [] : [projectRoot],
+    env: launchEnvironment
+  };
+  if (executablePath) {
+    launchOptions.executablePath = executablePath;
+  }
+
+  const electronApp = await electron.launch(launchOptions);
+
+  try {
+    const window = await electronApp.firstWindow();
+    await window.waitForLoadState("domcontentloaded");
+
+    assert.equal(await window.title(), "Screen AprilGrid");
+    assert.equal(
+      await window.evaluate(() => typeof window.aprilGridDesktop?.getDisplayInfo),
+      "function"
+    );
+    assert.equal(
+      await window.evaluate(async () => {
+        try {
+          const response = await fetch("file:///etc/passwd");
+          return response.ok;
+        } catch {
+          return false;
+        }
+      }),
+      false
+    );
+    await window.locator("#target g").waitFor();
+    assert.ok(await window.locator("#target rect").count() > 100);
+    assert.ok(Number(await window.locator("#native-width-px").inputValue()) > 0);
+    await window.locator("#screen-width-mm").fill("600");
+    const windowTagPixels = Number(await window.locator("#tag-pixels").inputValue());
+
+    if (process.env.APRILGRID_UI_SCREENSHOT_PATH) {
+      await window.screenshot({
+        path: process.env.APRILGRID_UI_SCREENSHOT_PATH,
+        animations: "disabled"
+      });
+    }
+
+    await window.locator("#fullscreen").click();
+    await window.locator("body.target-only").waitFor();
+    assert.equal(await window.locator("#fullscreen").getAttribute("aria-pressed"), "true");
+    await window.waitForFunction(() => (
+      window.innerWidth === window.screen.width
+      && window.innerHeight === window.screen.height
+    ));
+    await window.evaluate(() => new Promise((resolve) => {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+    }));
+    const fullscreenTagPixels = Number(await window.locator("#tag-pixels").inputValue());
+    assert.ok(fullscreenTagPixels >= windowTagPixels);
+
+    if (process.env.APRILGRID_SCREENSHOT_PATH) {
+      await window.screenshot({
+        path: process.env.APRILGRID_SCREENSHOT_PATH,
+        animations: "disabled"
+      });
+    }
+
+    await window.keyboard.press("Escape");
+    await window.locator("body:not(.target-only)").waitFor();
+    await window.getByText("最近全屏", { exact: true }).waitFor();
+    assert.match(
+      await window.locator("#metric-tag").textContent(),
+      new RegExp(`/ ${fullscreenTagPixels} px$`)
+    );
+  } finally {
+    await electronApp.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
