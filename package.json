@@ -11,6 +11,7 @@
     "name": "eureka",
     "email": "hcc126@qq.com"
   },
+  "license": "MIT",
   "desktopName": "screen-aprilgrid.desktop",
   "private": true,
   "main": "src/main/main.cjs",
