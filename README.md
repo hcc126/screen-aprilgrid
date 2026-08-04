@@ -4,6 +4,8 @@
 
 [中文](README_zh.md) | English
 
+![Screen AprilGrid running in Electron](docs/screenshots/screen-aprilgrid.png)
+
 Screen AprilGrid is a cross-platform Electron application that displays a
 pixel-aligned `6 x 6` AprilGrid. It uses AprilTag `36h11` IDs 0 through 35 in
 row-major order with a tag spacing ratio of `0.30`, and can export a

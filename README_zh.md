@@ -4,6 +4,8 @@
 
 中文 | [English](README.md)
 
+![Screen AprilGrid 运行界面](docs/screenshots/screen-aprilgrid.png)
+
 这是一个使用 Electron 打包的跨平台桌面工具，用于在显示器上生成像素对齐的 `6 x 6`
 AprilGrid。它使用 AprilTag `36h11` 标签族，ID `0` 到 `35` 按行排列，标签间距比例为
 `0.30`；需要该格式时，还可以导出与 Kalibr 兼容的标定板 YAML。
