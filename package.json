@@ -1,6 +1,6 @@
 {
   "name": "screen-aprilgrid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A pixel-aligned screen AprilGrid calibration target",
   "homepage": "https://github.com/hcc126/screen-aprilgrid",
   "repository": {

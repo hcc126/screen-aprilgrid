@@ -30,6 +30,18 @@ async function main() {
     await window.locator("#target g").waitFor();
     assert.ok(await window.locator("#target rect").count() > 100);
     assert.ok(Number(await window.locator("#native-width-px").inputValue()) > 0);
+    assert.equal(await window.locator("#target-specification").inputValue(), "kalibr36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "kalibr36h11");
+    assert.match(await window.locator("#metric-spec").textContent(), /10 x 10/);
+
+    await window.locator("#target-specification").selectOption("opencv36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "opencv36h11");
+    assert.match(await window.locator("#metric-spec").textContent(), /8 x 8/);
+    assert.equal(await window.locator("#tag-pixels").getAttribute("step"), "40");
+
+    await window.locator("#target-specification").selectOption("kalibr36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "kalibr36h11");
+    assert.equal(await window.locator("#tag-pixels").getAttribute("step"), "10");
 
     await window.locator("#screen-width-mm").fill("600");
     await window.getByText("屏幕参数估算", { exact: true }).waitFor();

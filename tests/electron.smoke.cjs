@@ -56,6 +56,15 @@ async function main() {
     await window.locator("#target g").waitFor();
     assert.ok(await window.locator("#target rect").count() > 100);
     assert.ok(Number(await window.locator("#native-width-px").inputValue()) > 0);
+    assert.equal(await window.locator("#target-specification").inputValue(), "kalibr36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "kalibr36h11");
+
+    await window.locator("#target-specification").selectOption("opencv36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "opencv36h11");
+    assert.match(await window.locator("#metric-spec").textContent(), /8 x 8/);
+    await window.locator("#target-specification").selectOption("kalibr36h11");
+    assert.equal(await window.locator("#target").getAttribute("data-specification"), "kalibr36h11");
+
     await window.locator("#screen-width-mm").fill("600");
     const windowTagPixels = Number(await window.locator("#tag-pixels").inputValue());
 
@@ -101,6 +110,11 @@ async function main() {
       await window.locator("#metric-tag").textContent(),
       new RegExp(`/ ${fullscreenTagPixels} px$`)
     );
+
+    await window.locator("#measured-tag-mm").fill("25");
+    await window.locator("#target-specification").selectOption("opencv36h11");
+    assert.equal(await window.locator("#measured-tag-mm").inputValue(), "");
+    await window.getByText("当前窗口", { exact: true }).waitFor();
   } finally {
     await electronApp.close();
   }

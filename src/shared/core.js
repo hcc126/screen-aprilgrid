@@ -12,10 +12,13 @@
 })(typeof globalThis === "undefined" ? this : globalThis, () => {
   const GRID_ROWS = 6;
   const GRID_COLS = 6;
+  const DATA_MODULES = 6;
   const TAG_SPACING = 0.30;
+  // Kept for the deterministic application icon, which uses the OpenCV raster.
   const TAG_MODULES = 8;
   const TAG_PIXEL_STEP = 40;
   const MARGIN_IN_TAGS = 0.50;
+  const DEFAULT_TARGET_SPEC_ID = "kalibr36h11";
 
   // OpenCV DICT_APRILTAG_36h11 IDs 0..35, one hex byte per 8-pixel row.
   const TAGS = Object.freeze([
@@ -33,52 +36,164 @@
     "ffbba7c1dfddabff", "ffadb581bbe7b3ff", "ffd5fff9a9cfd3ff"
   ]);
 
+  // Kalibr's official target rotates each code by 180 degrees and numbers tag
+  // rows from the physical bottom so detector corners match the target model.
+  const TARGET_SPECS = Object.freeze({
+    kalibr36h11: Object.freeze({
+      id: "kalibr36h11",
+      label: "Kalibr / ethz_apriltag2",
+      detail: "10 x 10 模块 / 2 格黑边",
+      moduleCount: 10,
+      borderModules: 2,
+      pixelStep: 10,
+      minimumTagPixels: 40,
+      rotation: 2,
+      idRowsFromBottom: true,
+      symmetricCorners: true,
+      yamlFileName: "aprilgrid_6x6_kalibr.yaml"
+    }),
+    opencv36h11: Object.freeze({
+      id: "opencv36h11",
+      label: "OpenCV AprilTag 36h11",
+      detail: "8 x 8 模块 / 1 格黑边",
+      moduleCount: 8,
+      borderModules: 1,
+      pixelStep: 40,
+      minimumTagPixels: 40,
+      rotation: 0,
+      idRowsFromBottom: false,
+      symmetricCorners: false,
+      yamlFileName: "aprilgrid_6x6_opencv.yaml"
+    })
+  });
+  const TARGET_SPEC_IDS = Object.freeze(Object.keys(TARGET_SPECS));
+
+  function getTargetSpec(specInput = DEFAULT_TARGET_SPEC_ID) {
+    const specId = specInput && typeof specInput === "object"
+      ? specInput.id
+      : specInput;
+    const normalizedId = String(specId);
+    if (!Object.hasOwn(TARGET_SPECS, normalizedId)) {
+      throw new RangeError(`Unknown target specification: ${specId}`);
+    }
+    return TARGET_SPECS[normalizedId];
+  }
+
   function asPositiveNumber(value) {
     const number = Number(value);
     return Number.isFinite(number) && number > 0 ? number : null;
   }
 
-  function compatibleTagPixels(value) {
-    const positiveValue = asPositiveNumber(value) || TAG_PIXEL_STEP;
+  function compatibleTagPixels(value, specInput = DEFAULT_TARGET_SPEC_ID) {
+    const spec = getTargetSpec(specInput);
+    const positiveValue = asPositiveNumber(value) || spec.minimumTagPixels;
     return Math.max(
-      TAG_PIXEL_STEP,
-      Math.floor(positiveValue / TAG_PIXEL_STEP) * TAG_PIXEL_STEP
+      spec.minimumTagPixels,
+      Math.floor(positiveValue / spec.pixelStep) * spec.pixelStep
     );
   }
 
-  function fitTagPixels(availableWidth, availableHeight) {
+  function fitTagPixels(
+    availableWidth,
+    availableHeight,
+    specInput = DEFAULT_TARGET_SPEC_ID
+  ) {
+    const spec = getTargetSpec(specInput);
     const width = asPositiveNumber(availableWidth) || TAG_PIXEL_STEP;
     const height = asPositiveNumber(availableHeight) || TAG_PIXEL_STEP;
     const gridFactor = GRID_COLS + (GRID_COLS - 1) * TAG_SPACING;
     const totalFactor = gridFactor + 2 * MARGIN_IN_TAGS;
-    return compatibleTagPixels(Math.min(width, height) / totalFactor);
+    return compatibleTagPixels(Math.min(width, height) / totalFactor, spec);
   }
 
-  function calculateLayout(tagPixelsInput) {
-    const tagPixels = compatibleTagPixels(tagPixelsInput);
+  function calculateLayout(
+    tagPixelsInput,
+    specInput = DEFAULT_TARGET_SPEC_ID
+  ) {
+    const spec = getTargetSpec(specInput);
+    const tagPixels = compatibleTagPixels(tagPixelsInput, spec);
     const gapPixels = Math.round(tagPixels * TAG_SPACING);
     const marginPixels = Math.round(tagPixels * MARGIN_IN_TAGS);
-    const modulePixels = tagPixels / TAG_MODULES;
+    const modulePixels = tagPixels / spec.moduleCount;
     const gridPixels = GRID_COLS * tagPixels + (GRID_COLS - 1) * gapPixels;
     const totalPixels = gridPixels + 2 * marginPixels;
 
     return Object.freeze({
+      specId: spec.id,
       tagPixels,
       gapPixels,
       marginPixels,
       modulePixels,
       gridPixels,
-      totalPixels
+      totalPixels,
+      moduleCount: spec.moduleCount,
+      borderModules: spec.borderModules
     });
   }
 
-  function markerRects(hex, originX, originY, modulePixels) {
+  function dataBit(hex, row, col) {
+    const bits = Number.parseInt(hex.slice((row + 1) * 2, (row + 2) * 2), 16);
+    return (bits & (1 << (DATA_MODULES - col))) !== 0;
+  }
+
+  function rotatedDataCoordinates(row, col, rotation) {
+    switch (rotation % 4) {
+      case 1:
+        return [DATA_MODULES - 1 - col, row];
+      case 2:
+        return [DATA_MODULES - 1 - row, DATA_MODULES - 1 - col];
+      case 3:
+        return [col, DATA_MODULES - 1 - row];
+      default:
+        return [row, col];
+    }
+  }
+
+  function markerMatrix(hex, specInput = DEFAULT_TARGET_SPEC_ID) {
+    const spec = getTargetSpec(specInput);
+    const matrix = [];
+
+    for (let row = 0; row < spec.moduleCount; row += 1) {
+      const matrixRow = [];
+      for (let col = 0; col < spec.moduleCount; col += 1) {
+        const inBorder = row < spec.borderModules
+          || col < spec.borderModules
+          || row >= spec.moduleCount - spec.borderModules
+          || col >= spec.moduleCount - spec.borderModules;
+        if (inBorder) {
+          matrixRow.push(true);
+          continue;
+        }
+
+        const dataRow = row - spec.borderModules;
+        const dataCol = col - spec.borderModules;
+        const [sourceRow, sourceCol] = rotatedDataCoordinates(
+          dataRow,
+          dataCol,
+          spec.rotation
+        );
+        matrixRow.push(dataBit(hex, sourceRow, sourceCol));
+      }
+      matrix.push(matrixRow);
+    }
+
+    return matrix;
+  }
+
+  function markerRects(
+    hex,
+    originX,
+    originY,
+    modulePixels,
+    specInput = DEFAULT_TARGET_SPEC_ID
+  ) {
+    const spec = getTargetSpec(specInput);
+    const matrix = markerMatrix(hex, spec);
     let output = "";
 
-    for (let row = 0; row < TAG_MODULES; row += 1) {
-      const bits = Number.parseInt(hex.slice(row * 2, row * 2 + 2), 16);
-      for (let col = 0; col < TAG_MODULES; col += 1) {
-        if ((bits & (1 << (7 - col))) !== 0) {
+    for (let row = 0; row < spec.moduleCount; row += 1) {
+      for (let col = 0; col < spec.moduleCount; col += 1) {
+        if (matrix[row][col]) {
           output += `<rect x="${originX + col * modulePixels}" y="${originY + row * modulePixels}" width="${modulePixels}" height="${modulePixels}"/>`;
         }
       }
@@ -87,16 +202,48 @@
     return output;
   }
 
-  function buildTargetMarkup(layout) {
+  function tagIdAtVisualPosition(row, col, specInput = DEFAULT_TARGET_SPEC_ID) {
+    const spec = getTargetSpec(specInput);
+    const tagRow = spec.idRowsFromBottom ? GRID_ROWS - 1 - row : row;
+    return tagRow * GRID_COLS + col;
+  }
+
+  function symmetricCornerRects(layout, specInput = layout?.specId) {
+    const spec = getTargetSpec(specInput);
+    if (!spec.symmetricCorners) {
+      return "";
+    }
+
+    let output = "";
+    for (let row = 0; row <= GRID_ROWS; row += 1) {
+      const y = layout.marginPixels - layout.gapPixels
+        + row * (layout.tagPixels + layout.gapPixels);
+      for (let col = 0; col <= GRID_COLS; col += 1) {
+        const x = layout.marginPixels - layout.gapPixels
+          + col * (layout.tagPixels + layout.gapPixels);
+        output += `<rect x="${x}" y="${y}" width="${layout.gapPixels}" height="${layout.gapPixels}"/>`;
+      }
+    }
+
+    return output;
+  }
+
+  function buildTargetMarkup(layout, specInput = layout?.specId) {
+    const spec = getTargetSpec(specInput);
+    if (layout.specId !== undefined && layout.specId !== spec.id) {
+      throw new RangeError("Layout and target specifications must match");
+    }
+
     let output = `<rect width="${layout.totalPixels}" height="${layout.totalPixels}" fill="#fff"/>`;
     output += '<g fill="#000">';
+    output += symmetricCornerRects(layout, spec);
 
     for (let row = 0; row < GRID_ROWS; row += 1) {
       for (let col = 0; col < GRID_COLS; col += 1) {
-        const id = row * GRID_COLS + col;
+        const id = tagIdAtVisualPosition(row, col, spec);
         const x = layout.marginPixels + col * (layout.tagPixels + layout.gapPixels);
         const y = layout.marginPixels + row * (layout.tagPixels + layout.gapPixels);
-        output += markerRects(TAGS[id], x, y, layout.modulePixels);
+        output += markerRects(TAGS[id], x, y, layout.modulePixels, spec);
       }
     }
 
@@ -140,16 +287,24 @@
   return Object.freeze({
     GRID_ROWS,
     GRID_COLS,
+    DATA_MODULES,
     TAG_SPACING,
     TAG_MODULES,
     TAG_PIXEL_STEP,
     MARGIN_IN_TAGS,
+    DEFAULT_TARGET_SPEC_ID,
+    TARGET_SPECS,
+    TARGET_SPEC_IDS,
     TAGS,
     asPositiveNumber,
+    getTargetSpec,
     compatibleTagPixels,
     fitTagPixels,
     calculateLayout,
+    markerMatrix,
     markerRects,
+    tagIdAtVisualPosition,
+    symmetricCornerRects,
     buildTargetMarkup,
     physicalTagSize,
     createKalibrYaml

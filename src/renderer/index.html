@@ -16,7 +16,18 @@
   <main class="app">
     <aside class="sidebar">
       <h1>Screen AprilGrid</h1>
-      <p class="subtitle">AprilTag 36h11 / 6 x 6 / spacing 0.30</p>
+      <p class="subtitle" id="target-summary">AprilTag 36h11 / 6 x 6 / 10 x 10 modules / spacing 0.30</p>
+
+      <section class="section" aria-labelledby="target-settings">
+        <h2 class="section-title" id="target-settings">标定板规格</h2>
+        <div class="field field-wide">
+          <label for="target-specification">检测器格式</label>
+          <select id="target-specification">
+            <option value="kalibr36h11">Kalibr (10 x 10 / 2 格黑边)</option>
+            <option value="opencv36h11">OpenCV (8 x 8 / 1 格黑边)</option>
+          </select>
+        </div>
+      </section>
 
       <section class="section" aria-labelledby="screen-settings">
         <h2 class="section-title" id="screen-settings">屏幕参数</h2>
@@ -38,7 +49,7 @@
         </div>
         <div class="field">
           <label for="tag-pixels">标签边长 (设备像素)</label>
-          <input id="tag-pixels" type="number" min="40" step="40" disabled>
+          <input id="tag-pixels" type="number" min="40" step="10" disabled>
         </div>
       </section>
 
@@ -51,6 +62,8 @@
           <dd id="metric-dpr">-</dd>
           <dt>标签边长</dt>
           <dd id="metric-tag">-</dd>
+          <dt>标签格式</dt>
+          <dd id="metric-spec">-</dd>
           <dt>网格尺寸</dt>
           <dd id="metric-grid">-</dd>
           <dt>YAML 尺寸来源</dt>
@@ -65,7 +78,7 @@
     </aside>
 
     <section class="workspace" id="workspace" aria-label="AprilGrid calibration target">
-      <svg id="target" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="6 by 6 AprilGrid target"></svg>
+      <svg id="target" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="6 by 6 Kalibr AprilGrid target"></svg>
       <div class="pixel-status" id="pixel-status"></div>
     </section>
   </main>

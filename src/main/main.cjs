@@ -4,6 +4,10 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const {
+  DEFAULT_TARGET_SPEC_ID,
+  TARGET_SPECS
+} = require("../shared/core.js");
+const {
   app,
   BrowserWindow,
   dialog,
@@ -15,7 +19,6 @@ const {
 } = require("electron");
 
 const APP_ID = "io.github.hcc126.screen-aprilgrid";
-const DEFAULT_YAML_NAME = "aprilgrid_6x6_screen.yaml";
 const MAX_YAML_BYTES = 16 * 1024;
 const APP_SCHEME = "aprilgrid";
 const APP_HOST = "app";
@@ -165,18 +168,26 @@ function registerIpcHandlers() {
     return enabled;
   });
 
-  ipcMain.handle("aprilgrid:save-yaml", async (event, contents) => {
+  ipcMain.handle("aprilgrid:save-yaml", async (event, contents, specId) => {
     if (typeof contents !== "string") {
       throw new TypeError("YAML contents must be a string");
     }
     if (Buffer.byteLength(contents, "utf8") > MAX_YAML_BYTES) {
       throw new RangeError("YAML contents are unexpectedly large");
     }
+    const normalizedSpecId = specId === undefined ? DEFAULT_TARGET_SPEC_ID : specId;
+    if (
+      typeof normalizedSpecId !== "string"
+      || !Object.hasOwn(TARGET_SPECS, normalizedSpecId)
+    ) {
+      throw new RangeError("Unknown AprilGrid target specification");
+    }
+    const targetSpec = TARGET_SPECS[normalizedSpecId];
 
     const window = windowFromEvent(event);
     const result = await dialog.showSaveDialog(window, {
       title: "保存 AprilGrid YAML",
-      defaultPath: path.join(app.getPath("documents"), DEFAULT_YAML_NAME),
+      defaultPath: path.join(app.getPath("documents"), targetSpec.yamlFileName),
       filters: [
         { name: "YAML", extensions: ["yaml", "yml"] },
         { name: "All files", extensions: ["*"] }

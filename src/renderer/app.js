@@ -6,6 +6,8 @@
 
   const workspace = document.getElementById("workspace");
   const target = document.getElementById("target");
+  const targetSummary = document.getElementById("target-summary");
+  const targetSpecInput = document.getElementById("target-specification");
   const screenWidthInput = document.getElementById("screen-width-mm");
   const nativeWidthInput = document.getElementById("native-width-px");
   const measuredTagInput = document.getElementById("measured-tag-mm");
@@ -16,6 +18,7 @@
   const metricOutputMode = document.getElementById("metric-output-mode");
   const metricDpr = document.getElementById("metric-dpr");
   const metricTag = document.getElementById("metric-tag");
+  const metricSpec = document.getElementById("metric-spec");
   const metricGrid = document.getElementById("metric-grid");
   const metricSource = document.getElementById("metric-source");
   const pixelStatus = document.getElementById("pixel-status");
@@ -29,6 +32,10 @@
 
   function inputNumber(input) {
     return core.asPositiveNumber(input.value);
+  }
+
+  function currentTargetSpec() {
+    return core.getTargetSpec(targetSpecInput.value);
   }
 
   function browserDisplayInfo() {
@@ -56,22 +63,28 @@
   }
 
   function selectExportLayout(layout) {
+    const snapshotMatchesSpec = lastFullscreenSnapshot?.specId === layout.specId;
     if (fullscreenActive) {
       const snapshotMatchesDisplay = lastFullscreenSnapshot?.displaySignature
         === currentDisplaySignature;
       if (
         !snapshotMatchesDisplay
+        || !snapshotMatchesSpec
         || layout.totalPixels >= lastFullscreenSnapshot.layout.totalPixels
       ) {
         lastFullscreenSnapshot = {
           displaySignature: currentDisplaySignature,
+          specId: layout.specId,
           layout
         };
       }
       return { layout, mode: "当前全屏" };
     }
 
-    if (lastFullscreenSnapshot?.displaySignature === currentDisplaySignature) {
+    if (
+      lastFullscreenSnapshot?.displaySignature === currentDisplaySignature
+      && snapshotMatchesSpec
+    ) {
       return { layout: lastFullscreenSnapshot.layout, mode: "最近全屏" };
     }
 
@@ -89,25 +102,38 @@
 
   function render() {
     const dpr = window.devicePixelRatio;
+    const spec = currentTargetSpec();
     const tagPixels = autoFitInput.checked
-      ? core.fitTagPixels(workspace.clientWidth * dpr, workspace.clientHeight * dpr)
-      : core.compatibleTagPixels(inputNumber(tagPixelsInput));
-    const layout = core.calculateLayout(tagPixels);
+      ? core.fitTagPixels(
+        workspace.clientWidth * dpr,
+        workspace.clientHeight * dpr,
+        spec
+      )
+      : core.compatibleTagPixels(inputNumber(tagPixelsInput), spec);
+    const layout = core.calculateLayout(tagPixels, spec);
     const output = selectExportLayout(layout);
     exportLayout = output.layout;
 
+    tagPixelsInput.min = String(spec.minimumTagPixels);
+    tagPixelsInput.step = String(spec.pixelStep);
     tagPixelsInput.value = String(layout.tagPixels);
     target.setAttribute("viewBox", `0 0 ${layout.totalPixels} ${layout.totalPixels}`);
     target.setAttribute("width", String(layout.totalPixels / dpr));
     target.setAttribute("height", String(layout.totalPixels / dpr));
     target.style.width = `${layout.totalPixels / dpr}px`;
     target.style.height = `${layout.totalPixels / dpr}px`;
-    target.innerHTML = core.buildTargetMarkup(layout);
+    target.dataset.specification = spec.id;
+    target.setAttribute(
+      "aria-label",
+      `6 by 6 ${spec.label} AprilGrid target with ${spec.borderModules}-module borders`
+    );
+    target.innerHTML = core.buildTargetMarkup(layout, spec);
 
     const physical = currentPhysicalTagSize(output.layout.tagPixels);
     const gridFactor = core.GRID_COLS + (core.GRID_COLS - 1) * core.TAG_SPACING;
     metricOutputMode.textContent = output.mode;
     metricDpr.textContent = dpr.toFixed(2);
+    metricSpec.textContent = spec.detail;
     metricTag.textContent = physical.millimeters === null
       ? `${output.layout.tagPixels} px`
       : `${physical.millimeters.toFixed(2)} mm / ${output.layout.tagPixels} px`;
@@ -117,15 +143,16 @@
     metricSource.textContent = physical.source;
     metricSource.classList.toggle("source-warning", physical.source !== "尺子实测");
     downloadButton.disabled = physical.millimeters === null;
-    pixelStatus.textContent = `${layout.totalPixels} x ${layout.totalPixels} device px | tag ${layout.tagPixels} px`;
+    targetSummary.textContent = `AprilTag 36h11 / 6 x 6 / ${spec.moduleCount} x ${spec.moduleCount} modules / spacing 0.30`;
+    pixelStatus.textContent = `${layout.totalPixels} x ${layout.totalPixels} device px | tag ${layout.tagPixels} px | border ${spec.borderModules}`;
   }
 
-  function downloadInBrowser(yaml) {
+  function downloadInBrowser(yaml, fileName) {
     const blob = new Blob([yaml], { type: "text/yaml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "aprilgrid_6x6_screen.yaml";
+    anchor.download = fileName;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -133,6 +160,7 @@
   }
 
   async function saveYaml() {
+    const spec = currentTargetSpec();
     const tagPixels = exportLayout?.tagPixels || inputNumber(tagPixelsInput);
     const physical = tagPixels === null ? null : currentPhysicalTagSize(tagPixels);
     if (physical === null || physical.millimeters === null) {
@@ -141,11 +169,11 @@
 
     const yaml = core.createKalibrYaml(physical.millimeters);
     if (desktop) {
-      await desktop.saveYaml(yaml);
+      await desktop.saveYaml(yaml, spec.id);
       return;
     }
 
-    downloadInBrowser(yaml);
+    downloadInBrowser(yaml, spec.yamlFileName);
   }
 
   function applyFullscreenState(enabled) {
@@ -202,6 +230,7 @@
     render();
   }
 
+  targetSpecInput.value = core.DEFAULT_TARGET_SPEC_ID;
   const initialBrowserDisplay = browserDisplayInfo();
   nativeWidthInput.value = String(initialBrowserDisplay.nativeWidth);
   if (!desktop) {
@@ -219,6 +248,11 @@
     render();
   });
   autoFitInput.addEventListener("change", updateControlState);
+  targetSpecInput.addEventListener("change", () => {
+    invalidateFullscreenSnapshot();
+    measuredTagInput.value = "";
+    render();
+  });
   downloadButton.addEventListener("click", () => {
     saveYaml().catch((error) => console.error("Unable to save YAML", error));
   });

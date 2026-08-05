@@ -15,7 +15,7 @@ function subscribe(channel, listener) {
 contextBridge.exposeInMainWorld("aprilGridDesktop", Object.freeze({
   getDisplayInfo: () => ipcRenderer.invoke("aprilgrid:get-display-info"),
   setFullscreen: (enabled) => ipcRenderer.invoke("aprilgrid:set-fullscreen", enabled),
-  saveYaml: (contents) => ipcRenderer.invoke("aprilgrid:save-yaml", contents),
+  saveYaml: (contents, specId) => ipcRenderer.invoke("aprilgrid:save-yaml", contents, specId),
   onDisplayChanged: (listener) => subscribe("aprilgrid:display-changed", listener),
   onFullscreenChanged: (listener) => subscribe("aprilgrid:fullscreen-changed", listener)
 }));
