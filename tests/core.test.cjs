@@ -192,7 +192,7 @@ test("a measured tag size takes precedence over a screen estimate", () => {
     nativeWidthPx: 3840,
     tagPixels: 160
   });
-  assert.deepEqual(measured, { millimeters: 24.8, source: "尺子实测" });
+  assert.deepEqual(measured, { millimeters: 24.8, source: "Measured" });
 
   const estimated = core.physicalTagSize({
     measuredTagMm: null,
@@ -200,7 +200,7 @@ test("a measured tag size takes precedence over a screen estimate", () => {
     nativeWidthPx: 3840,
     tagPixels: 160
   });
-  assert.deepEqual(estimated, { millimeters: 25, source: "屏幕参数估算" });
+  assert.deepEqual(estimated, { millimeters: 25, source: "Estimated from display" });
 });
 
 test("Kalibr YAML uses metres and a stable trailing newline", () => {

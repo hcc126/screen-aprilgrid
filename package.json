@@ -42,8 +42,7 @@
     "productName": "Screen AprilGrid",
     "asar": true,
     "electronLanguages": [
-      "en-US",
-      "zh-CN"
+      "en-US"
     ],
     "electronFuses": {
       "runAsNode": false,

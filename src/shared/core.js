@@ -42,7 +42,7 @@
     kalibr36h11: Object.freeze({
       id: "kalibr36h11",
       label: "Kalibr / ethz_apriltag2",
-      detail: "10 x 10 模块 / 2 格黑边",
+      detail: "10 x 10, 2-module border",
       moduleCount: 10,
       borderModules: 2,
       pixelStep: 10,
@@ -55,7 +55,7 @@
     opencv36h11: Object.freeze({
       id: "opencv36h11",
       label: "OpenCV AprilTag 36h11",
-      detail: "8 x 8 模块 / 1 格黑边",
+      detail: "8 x 8, 1-module border",
       moduleCount: 8,
       borderModules: 1,
       pixelStep: 40,
@@ -253,7 +253,7 @@
   function physicalTagSize({ measuredTagMm, screenWidthMm, nativeWidthPx, tagPixels }) {
     const measured = asPositiveNumber(measuredTagMm);
     if (measured !== null) {
-      return Object.freeze({ millimeters: measured, source: "尺子实测" });
+      return Object.freeze({ millimeters: measured, source: "Measured" });
     }
 
     const screenWidth = asPositiveNumber(screenWidthMm);
@@ -261,11 +261,11 @@
     if (screenWidth !== null && nativeWidth !== null) {
       return Object.freeze({
         millimeters: tagPixels * screenWidth / nativeWidth,
-        source: "屏幕参数估算"
+        source: "Estimated from display"
       });
     }
 
-    return Object.freeze({ millimeters: null, source: "未设置" });
+    return Object.freeze({ millimeters: null, source: "Not set" });
   }
 
   function createKalibrYaml(tagMillimeters) {

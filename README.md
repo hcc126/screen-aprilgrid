@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/hcc126/screen-aprilgrid/actions/workflows/screen-aprilgrid-build.yml/badge.svg)](https://github.com/hcc126/screen-aprilgrid/actions/workflows/screen-aprilgrid-build.yml)
 
-[中文](README_zh.md) | English
+[Chinese documentation](README_zh.md)
 
 ![Screen AprilGrid running in Electron](docs/screenshots/screen-aprilgrid.png)
 
@@ -75,11 +75,11 @@ width therefore remains editable.
 Changing the target specification clears the measured tag size and latest
 fullscreen record so values from one raster are not reused for the other.
 Auto-fit can produce different tag sizes in a normal window and in fullscreen.
-The application records the latest stable fullscreen output; after leaving
-fullscreen, the output mode reads `最近全屏` and YAML still uses that fullscreen
-size. Moving to another display clears the old physical-width and measured-tag
-values. Resolution, scale, or rotation changes also invalidate the old measured
-tag value.
+The application records the latest stable fullscreen output. After you exit
+fullscreen, **Output layout** reads **Last fullscreen** and the YAML uses that
+fullscreen size. Moving to another display clears the old physical-width and
+measured-tag values. Resolution, scale, or rotation changes also invalidate the
+old measured tag value.
 
 ## Browser And Desktop Modes
 

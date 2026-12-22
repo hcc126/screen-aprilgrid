@@ -69,13 +69,19 @@ async function main() {
     const windowTagPixels = Number(await window.locator("#tag-pixels").inputValue());
 
     if (process.env.APRILGRID_UI_SCREENSHOT_PATH) {
+      await electronApp.evaluate(async ({ BrowserWindow }) => {
+        const [window] = BrowserWindow.getAllWindows();
+        if (!window.isVisible()) {
+          await new Promise((resolve) => window.once("show", resolve));
+        }
+      });
       await window.screenshot({
         path: process.env.APRILGRID_UI_SCREENSHOT_PATH,
         animations: "disabled"
       });
     }
 
-    await window.locator("#fullscreen").click();
+    await window.getByRole("button", { name: "Fullscreen", exact: true }).click();
     await window.locator("body.target-only").waitFor();
     assert.equal(await window.locator("#fullscreen").getAttribute("aria-pressed"), "true");
     assert.equal(await isApplicationWindowFullscreen(electronApp), true);
@@ -105,7 +111,7 @@ async function main() {
     await window.keyboard.press("Escape");
     await window.locator("body:not(.target-only)").waitFor();
     assert.equal(await isApplicationWindowFullscreen(electronApp), false);
-    await window.getByText("最近全屏", { exact: true }).waitFor();
+    await window.getByText("Last fullscreen", { exact: true }).waitFor();
     assert.match(
       await window.locator("#metric-tag").textContent(),
       new RegExp(`/ ${fullscreenTagPixels} px$`)
@@ -114,7 +120,7 @@ async function main() {
     await window.locator("#measured-tag-mm").fill("25");
     await window.locator("#target-specification").selectOption("opencv36h11");
     assert.equal(await window.locator("#measured-tag-mm").inputValue(), "");
-    await window.getByText("当前窗口", { exact: true }).waitFor();
+    await window.getByText("Current window", { exact: true }).waitFor();
   } finally {
     await electronApp.close();
   }

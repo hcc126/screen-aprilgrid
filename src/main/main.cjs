@@ -82,7 +82,7 @@ function configureApplicationMenu() {
       ]
     },
     {
-      label: "编辑",
+      label: "Edit",
       submenu: [
         { role: "undo" },
         { role: "redo" },
@@ -94,11 +94,11 @@ function configureApplicationMenu() {
       ]
     },
     {
-      label: "显示",
+      label: "View",
       submenu: [{ role: "togglefullscreen" }]
     },
     {
-      label: "窗口",
+      label: "Window",
       submenu: [
         { role: "minimize" },
         { role: "zoom" },
@@ -186,7 +186,7 @@ function registerIpcHandlers() {
 
     const window = windowFromEvent(event);
     const result = await dialog.showSaveDialog(window, {
-      title: "保存 AprilGrid YAML",
+      title: "Save AprilGrid YAML",
       defaultPath: path.join(app.getPath("documents"), targetSpec.yamlFileName),
       filters: [
         { name: "YAML", extensions: ["yaml", "yml"] },
@@ -203,7 +203,7 @@ function registerIpcHandlers() {
       await fs.writeFile(result.filePath, contents, "utf8");
       return Object.freeze({ status: "saved", filePath: result.filePath });
     } catch (error) {
-      dialog.showErrorBox("无法保存 YAML", error.message);
+      dialog.showErrorBox("Could not save YAML", error.message);
       return Object.freeze({ status: "error", message: error.message });
     }
   });
