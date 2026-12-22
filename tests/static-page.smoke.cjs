@@ -23,6 +23,7 @@ async function main() {
     await window.waitForLoadState("domcontentloaded");
 
     assert.equal(await window.title(), "Screen AprilGrid");
+    assert.equal(await window.locator("html").getAttribute("lang"), "en");
     assert.equal(
       await window.evaluate(() => typeof window.aprilGridDesktop),
       "undefined"
@@ -43,9 +44,9 @@ async function main() {
     assert.equal(await window.locator("#target").getAttribute("data-specification"), "kalibr36h11");
     assert.equal(await window.locator("#tag-pixels").getAttribute("step"), "10");
 
-    await window.locator("#screen-width-mm").fill("600");
-    await window.getByText("屏幕参数估算", { exact: true }).waitFor();
-    assert.equal(await window.locator("#download-yaml").isDisabled(), false);
+    await window.getByLabel("Active screen width (mm)", { exact: true }).fill("600");
+    await window.getByText("Estimated from display", { exact: true }).waitFor();
+    assert.equal(await window.getByRole("button", { name: "Save YAML", exact: true }).isDisabled(), false);
   } finally {
     await electronApp.close();
   }

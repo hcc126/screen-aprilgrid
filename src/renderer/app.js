@@ -78,17 +78,17 @@
           layout
         };
       }
-      return { layout, mode: "当前全屏" };
+      return { layout, mode: "Current fullscreen" };
     }
 
     if (
       lastFullscreenSnapshot?.displaySignature === currentDisplaySignature
       && snapshotMatchesSpec
     ) {
-      return { layout: lastFullscreenSnapshot.layout, mode: "最近全屏" };
+      return { layout: lastFullscreenSnapshot.layout, mode: "Last fullscreen" };
     }
 
-    return { layout, mode: "当前窗口" };
+    return { layout, mode: "Current window" };
   }
 
   function currentPhysicalTagSize(tagPixels) {
@@ -141,7 +141,7 @@
       ? `${output.layout.gridPixels} x ${output.layout.gridPixels} px`
       : `${(physical.millimeters * gridFactor).toFixed(1)} x ${(physical.millimeters * gridFactor).toFixed(1)} mm`;
     metricSource.textContent = physical.source;
-    metricSource.classList.toggle("source-warning", physical.source !== "尺子实测");
+    metricSource.classList.toggle("source-warning", physical.source !== "Measured");
     downloadButton.disabled = physical.millimeters === null;
     targetSummary.textContent = `AprilTag 36h11 / 6 x 6 / ${spec.moduleCount} x ${spec.moduleCount} modules / spacing 0.30`;
     pixelStatus.textContent = `${layout.totalPixels} x ${layout.totalPixels} device px | tag ${layout.tagPixels} px | border ${spec.borderModules}`;
